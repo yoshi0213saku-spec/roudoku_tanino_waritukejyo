@@ -101,6 +101,8 @@
   .player .toprow .now-ttl{flex:1; min-width:0; margin:0}
   .player button.follow{width:auto; height:30px; padding:0 10px; font-size:12px; white-space:nowrap; flex:none}
   .player button.follow.off{opacity:.5}
+  .player button.tbtn{width:auto; height:30px; padding:0 10px; font-size:12px; white-space:nowrap; flex:none}
+  .player button.tbtn.on{border-color:var(--gold); color:var(--gold)}
 </style>
 </head>
 <body>
@@ -138,7 +140,7 @@
 
 <div class="player">
   <div class="in">
-    <div class="toprow"><div class="now-ttl" id="nowttl">「本をひらいて　読む・聞く」で続けて聞けます</div><button id="follow" class="follow" aria-label="文字送りの入り切り">文字送り 入</button></div>
+    <div class="toprow"><div class="now-ttl" id="nowttl">「本をひらいて　読む・聞く」で続けて聞けます</div><button id="timer" class="tbtn" aria-label="おやすみタイマー">☾ タイマー</button><button id="cont" class="tbtn on" aria-label="連続再生の入り切り">連続</button><button id="follow" class="follow" aria-label="文字送りの入り切り">文字送り 入</button></div>
     <div class="ctrl">
       <button id="prev" aria-label="前の話">⏮</button>
       <button id="play" class="main" aria-label="再生">▶</button>
@@ -225,7 +227,62 @@ audio.addEventListener('timeupdate', ()=>{
   timeEl.textContent = fmt(audio.currentTime)+' / '+fmt(audio.duration);
 });
 seek.addEventListener('input', ()=>{ if(audio.duration) audio.currentTime = seek.value/100*audio.duration; });
+/* ===== 連続再生 =====
+   入：話が終わると次の話へ（全五巻を通して）。切：その話で止まる。 */
+let cont = true;
+const contBtn = document.getElementById('cont');
+contBtn.onclick = ()=>{
+  cont = !cont;
+  contBtn.classList.toggle('on', cont);
+  msg.textContent = cont ? '連続再生：入（次の話へ続けて再生します）' : '連続再生：切（この話が終わったら止まります）';
+};
+
+/* ===== おやすみタイマー =====
+   押すたびに 15分 → 30分 → 60分 → 切。時間になると音を小さくして止めます。 */
+const timerBtn = document.getElementById('timer');
+const TIMER_STEPS = [15, 30, 60, 0];
+let timerStep = -1, timerEnd = 0, timerId = null;
+function timerLabel(){
+  if(!timerEnd){ timerBtn.textContent = '☾ タイマー'; timerBtn.classList.remove('on'); return; }
+  const left = Math.max(0, Math.ceil((timerEnd - Date.now())/60000));
+  timerBtn.textContent = '☾ 残り' + left + '分';
+  timerBtn.classList.add('on');
+}
+function timerOff(){
+  timerEnd = 0; timerStep = -1;
+  if(timerId){ clearInterval(timerId); timerId = null; }
+  timerLabel();
+}
+function timerFire(){
+  timerOff();
+  const v0 = audio.volume;
+  let n = 0;
+  const fade = setInterval(()=>{
+    n++;
+    audio.volume = Math.max(0, v0 * (1 - n/20));
+    if(n >= 20){
+      clearInterval(fade);
+      audio.pause();
+      audio.volume = v0;
+      msg.textContent = '☾ タイマーで止めました。おやすみなさい';
+    }
+  }, 150);
+}
+timerBtn.onclick = ()=>{
+  timerStep = (timerStep + 1) % TIMER_STEPS.length;
+  const m = TIMER_STEPS[timerStep];
+  if(timerId){ clearInterval(timerId); timerId = null; }
+  if(!m){ timerOff(); msg.textContent = '☾ タイマー：切'; return; }
+  timerEnd = Date.now() + m*60000;
+  msg.textContent = '☾ ' + m + '分後に止まります';
+  timerId = setInterval(()=>{
+    if(Date.now() >= timerEnd) timerFire(); else timerLabel();
+  }, 1000);
+  timerLabel();
+};
+
 audio.addEventListener('ended', ()=>{
+  if(!cont){ playBtn.textContent='▶'; msg.textContent='連続再生が切なので、この話で止まりました'; return; }
   if(cur < ALL.length-1){ load(cur+1,true); }
   else { playBtn.textContent='▶'; nowttl.textContent='『谷の割付状』全五巻、おわりまで聞きました'; msg.textContent=''; }
 });
