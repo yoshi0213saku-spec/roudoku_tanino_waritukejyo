@@ -140,7 +140,7 @@
 
 <div class="player">
   <div class="in">
-    <div class="toprow"><div class="now-ttl" id="nowttl">「本をひらいて　読む・聞く」で続けて聞けます</div><button id="timer" class="tbtn" aria-label="おやすみタイマー">☾ タイマー</button><button id="cont" class="tbtn on" aria-label="連続再生の入り切り">連続</button><button id="follow" class="follow" aria-label="文字送りの入り切り">文字送り 入</button></div>
+    <div class="toprow"><div class="now-ttl" id="nowttl">「本をひらいて　読む・聞く」で続けて聞けます</div><button id="timer" class="tbtn" aria-label="おやすみタイマー">☾ タイマー</button><button id="cont" class="tbtn on" aria-label="連続再生の入り切り">連続</button></div>
     <div class="ctrl">
       <button id="prev" aria-label="前の話">⏮</button>
       <button id="play" class="main" aria-label="再生">▶</button>
@@ -294,13 +294,7 @@ audio.addEventListener('error', ()=>{
    話の長さ（文字数）と再生位置の割合から、いま読んでいるあたりを求めます。
    画面を指で動かしたときは、しばらく文字送りを止めます。 */
 let follow = true, hold = 0, targetY = null;
-const followBtn = document.getElementById('follow');
-followBtn.onclick = ()=>{
-  follow = !follow;
-  followBtn.textContent = follow ? '文字送り 入' : '文字送り 切';
-  followBtn.classList.toggle('off', !follow);
-  if(!follow) targetY = null;
-};
+
 ['touchstart','wheel'].forEach(ev=>window.addEventListener(ev, ()=>{ hold = Date.now(); targetY = null; }, {passive:true}));
 function plainLen(p){
   let n = 0;
