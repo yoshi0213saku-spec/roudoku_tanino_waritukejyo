@@ -222,6 +222,11 @@ contBtn.onclick = ()=>{
   msg.textContent = cont ? '連続再生：入（次の話へ続けて再生します）' : '連続再生：切（この話が終わったら止まります）';
 };
 
+/* 本棚の目次から（#ep1 など）ひらいた時は、その話から */
+function fromHash(){ const m=location.hash.match(/^#ep(\d+)$/); if(m && +m[1]<EPISODES.length) load(START+(+m[1]),false); }
+window.addEventListener("hashchange",fromHash);
+setTimeout(fromHash,200);
+
 /* ===== おやすみタイマー =====
    押すたびに 15分 → 30分 → 60分 → 切。時間になると音を小さくして止めます。 */
 const timerBtn = document.getElementById('timer');
